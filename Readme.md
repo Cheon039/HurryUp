@@ -23,7 +23,9 @@ C# WPF(.NET 8)와 로컬 SQLite 기반으로 제작되었으며, 별도 설치 �
   - **클릭 통과(유령) 모드**: 항상 위 고정 상태에서 활성화 가능하며, 다른 프로그램 단축키와 충돌하지 않도록 **시스템 트레이 아이콘 더블클릭**으로 즉시 해제됩니다.
   - **시스템 트레이 상주** 및 **Windows 부팅 시 자동 실행** 지원
 
-<img width="834" height="1224" alt="image" src="https://github.com/user-attachments/assets/3a0462e2-2a2d-41a7-a597-ff81aded7b6f" />
+<p align="center">
+  <img src="https://github.com/user-attachments/assets/3a0462e2-2a2d-41a7-a597-ff81aded7b6f" width="500" alt="HURRY UP! 실행 화면" />
+</p>
 
 ---
 
@@ -40,19 +42,16 @@ C# WPF(.NET 8)와 로컬 SQLite 기반으로 제작되었으며, 별도 설치 �
 
 1. 우측 **[Releases](../../releases)** 페이지에서 최신 버전의 `HurryUp.exe`를 다운로드합니다.
 2. 원하는 폴더에 옮긴 뒤 실행합니다. (.NET 런타임 및 폰트가 내장되어 있어 별도 설치가 필요 없습니다.)
-3. 최초 실행 시 Windows SmartScreen 경고가 표시되면 **`추가 정보` → `실행`**을 선택합니다.
+3. 최초 실행 시 Windows SmartScreen 경고가 표시되면 `추가 정보` → `실행`을 선택합니다.
 
 > **로컬 데이터 저장 경로:** `%APPDATA%\HurryUp` (`hurryup.db`, `settings.json`)
 
 ---
 
-## 직접 빌드하기
+<details>
+<summary>직접 빌드하기</summary>
 
 ```powershell
-# 저장소 클론
 git clone [https://github.com/Cheon039/HurryUp.git](https://github.com/Cheon039/HurryUp.git)
 cd HurryUp/HurryUp
-
-# 단일 실행 파일(.exe) 퍼블리시 (독립형)
 dotnet publish -c Release -r win-x64 --self-contained true -o ./publish
-```
