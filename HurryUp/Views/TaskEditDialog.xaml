@@ -1,0 +1,80 @@
+﻿<Window x:Class="HurryUp.Views.TaskEditDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Width="330" SizeToContent="Height"
+        WindowStyle="None" AllowsTransparency="True" Background="Transparent"
+        ResizeMode="NoResize" WindowStartupLocation="CenterOwner" ShowInTaskbar="False">
+
+    <Border Background="{DynamicResource ThemeFramePatternBrush}"
+            BorderBrush="{DynamicResource ThemeInk}" BorderThickness="2" CornerRadius="8">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="34"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 타이틀 바 -->
+            <Border Grid.Row="0" Background="{DynamicResource ThemeTitleBg}"
+                    BorderBrush="{DynamicResource ThemeInk}" BorderThickness="0,0,0,2"
+                    CornerRadius="6,6,0,0" MouseLeftButtonDown="Header_MouseLeftButtonDown">
+                <DockPanel Margin="10,0,8,0">
+                    <Button DockPanel.Dock="Right" Content="✕" Style="{StaticResource TitleIconButtonStyle}"
+                            Click="BtnCancel_Click"/>
+                    <TextBlock x:Name="TxtDialogTitle" Text="계획 수정"
+                               FontFamily="{StaticResource PixelFontMain}" FontSize="13" FontWeight="Bold"
+                               Foreground="{DynamicResource ThemeTitleFg}" VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
+
+            <!-- 입력 폼 -->
+            <Border Grid.Row="1" Margin="10" Padding="12" Background="White"
+                    BorderBrush="{DynamicResource ThemeInk}" BorderThickness="2" CornerRadius="6">
+                <StackPanel>
+                    <TextBlock Text="계획 제목 (최대 15자)" FontFamily="{StaticResource PixelFontSmall}"
+                               FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ThemeTextMuted}"/>
+                    <TextBox x:Name="InputTitle" MaxLength="15" Margin="0,4,0,10"
+                             Style="{StaticResource PixelTextBoxStyle}"/>
+
+                    <TextBlock x:Name="TxtDurationLabel" Text="남은 시간 설정 (d / h / m)"
+                               FontFamily="{StaticResource PixelFontSmall}"
+                               FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ThemeTextMuted}"/>
+                    <Grid Margin="0,4,0,10">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                        </Grid.ColumnDefinitions>
+                        <TextBox x:Name="InputDays" Grid.Column="0" Style="{StaticResource PixelTextBoxStyle}" Text="1"/>
+                        <TextBlock Grid.Column="1" Text="d" VerticalAlignment="Center" Margin="4,0,8,0"
+                                   FontFamily="{StaticResource PixelFontSmall}" FontWeight="Bold" Foreground="{DynamicResource ThemeTextPrimary}"/>
+                        <TextBox x:Name="InputHours" Grid.Column="2" Style="{StaticResource PixelTextBoxStyle}" Text="0"/>
+                        <TextBlock Grid.Column="3" Text="h" VerticalAlignment="Center" Margin="4,0,8,0"
+                                   FontFamily="{StaticResource PixelFontSmall}" FontWeight="Bold" Foreground="{DynamicResource ThemeTextPrimary}"/>
+                        <TextBox x:Name="InputMinutes" Grid.Column="4" Style="{StaticResource PixelTextBoxStyle}" Text="0"/>
+                        <TextBlock Grid.Column="5" Text="m" VerticalAlignment="Center" Margin="4,0,0,0"
+                                   FontFamily="{StaticResource PixelFontSmall}" FontWeight="Bold" Foreground="{DynamicResource ThemeTextPrimary}"/>
+                    </Grid>
+
+                    <TextBlock Text="메모 (선택)" FontFamily="{StaticResource PixelFontSmall}"
+                               FontSize="11" FontWeight="Bold" Foreground="{DynamicResource ThemeTextMuted}"/>
+                    <TextBox x:Name="InputMemo" Height="76" Margin="0,4,0,12"
+                             AcceptsReturn="True" TextWrapping="Wrap" VerticalContentAlignment="Top"
+                             Style="{StaticResource PixelTextBoxStyle}"/>
+
+                    <TextBlock x:Name="TxtError" Foreground="#D94256" FontSize="11" FontWeight="Bold"
+                               Margin="0,0,0,8" Visibility="Collapsed"/>
+
+                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                        <Button Content="취소" MinWidth="64" Margin="0,0,8,0"
+                                Style="{StaticResource MiniActionButtonStyle}" Padding="12,5" Click="BtnCancel_Click"/>
+                        <Button x:Name="BtnConfirm" Content="저장" MinWidth="72"
+                                Style="{StaticResource PixelButtonStyle}" Click="BtnConfirm_Click"/>
+                    </StackPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

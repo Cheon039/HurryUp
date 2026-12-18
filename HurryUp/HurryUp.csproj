@@ -1,0 +1,41 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+	<PropertyGroup>
+		<OutputType>WinExe</OutputType>
+		<TargetFramework>net8.0-windows</TargetFramework>
+		<AssemblyName>HurryUp</AssemblyName>
+		<RootNamespace>HurryUp</RootNamespace>
+		<Nullable>enable</Nullable>
+		<ImplicitUsings>disable</ImplicitUsings>
+		<UseWPF>true</UseWPF>
+		<UseWindowsForms>true</UseWindowsForms>
+
+		<!-- 실행 파일(.exe) 아이콘 -->
+		<ApplicationIcon>Assets\Icons\hurryup.ico</ApplicationIcon>
+
+		<!-- 단일 .exe 배포(publish) 설정 -->
+		<PublishSingleFile>true</PublishSingleFile>
+		<IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+		<EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+	</PropertyGroup>
+
+	<!-- Release 빌드에서만 디버그 심볼(.pdb) 제거 -->
+	<PropertyGroup Condition="'$(Configuration)' == 'Release'">
+		<DebugType>none</DebugType>
+	</PropertyGroup>
+
+	<ItemGroup>
+		<PackageReference Include="CommunityToolkit.Mvvm" Version="8.3.2" />
+		<PackageReference Include="Dapper" Version="2.1.35" />
+		<PackageReference Include="Microsoft.Data.Sqlite" Version="8.0.10" />
+	</ItemGroup>
+
+	<!-- 폰트 & 아이콘을 exe 내부 리소스로 내장 -->
+	<ItemGroup>
+		<None Remove="Assets\Fonts\*.ttf" />
+		<Resource Include="Assets\Fonts\*.ttf" />
+		<None Remove="Assets\Icons\hurryup.ico" />
+		<Resource Include="Assets\Icons\hurryup.ico" />
+	</ItemGroup>
+
+</Project>
