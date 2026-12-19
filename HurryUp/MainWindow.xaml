@@ -533,8 +533,8 @@
                                 </DockPanel>
 
                                 <controls:PixelWaveProgressBar x:Name="TimetableWaveBar"
-                                                               Height="18"
-                                                               Margin="0,4,0,0"
+                                                               Height="24"
+                                                               Margin="0,5,0,0"
                                                                Ratio="{Binding RemainingRatio}"
                                                                CustomBarBrush="{Binding CurrentBarBrush}"
                                                                OverlayText="{Binding BarOverlayText}"/>
@@ -542,14 +542,14 @@
 
                             <!-- 쉬는 시간 / 여유 시간 자동 갭 띠 (0분 연강이면 숨김) -->
                             <Border Grid.Row="2"
-                                    Margin="0,5,0,0"
-                                    Padding="6,2"
+                                    Margin="0,6,0,0"
+                                    Padding="6,4"
                                     Background="#F4F2F7"
-                                    CornerRadius="3"
+                                    CornerRadius="4"
                                     Visibility="{Binding HasGapStrip, Converter={StaticResource BoolToVis}}">
                                 <TextBlock Text="{Binding GapStripText}"
                                            FontFamily="{StaticResource PixelFontSmall}"
-                                           FontSize="10"
+                                           FontSize="11"
                                            Foreground="{DynamicResource ThemeTextMuted}"
                                            HorizontalAlignment="Center"/>
                             </Border>
@@ -560,28 +560,28 @@
                                        Margin="0,4,0,0"
                                        Visibility="{Binding HasNext, Converter={StaticResource BoolToVis}}">
                                 <Border DockPanel.Dock="Left"
-                                        Padding="4,1"
-                                        Margin="0,0,6,0"
+                                        Padding="5,2"
+                                        Margin="0,0,7,0"
                                         Background="{DynamicResource ThemeCardBg}"
                                         BorderBrush="{DynamicResource ThemeInk}"
-                                        BorderThickness="1"
+                                        BorderThickness="1.5"
                                         CornerRadius="3"
                                         VerticalAlignment="Center">
                                     <TextBlock Text="NEXT"
                                                FontFamily="{StaticResource PixelFontSmall}"
-                                               FontSize="9" FontWeight="Bold"
+                                               FontSize="10" FontWeight="Bold"
                                                Foreground="{DynamicResource ThemeTextPrimary}"/>
                                 </Border>
                                 <TextBlock DockPanel.Dock="Right"
                                            Text="{Binding NextSubText}"
                                            FontFamily="{StaticResource PixelFontSmall}"
-                                           FontSize="10" FontWeight="Bold"
+                                           FontSize="11" FontWeight="Bold"
                                            Foreground="{DynamicResource ThemeTextMuted}"
                                            VerticalAlignment="Center"
                                            Margin="6,0,0,0"/>
                                 <TextBlock Text="{Binding NextScheduleText}"
                                            FontFamily="{StaticResource PixelFontSmall}"
-                                           FontSize="11"
+                                           FontSize="12"
                                            Foreground="{DynamicResource ThemeTextPrimary}"
                                            TextTrimming="CharacterEllipsis"
                                            VerticalAlignment="Center"/>
