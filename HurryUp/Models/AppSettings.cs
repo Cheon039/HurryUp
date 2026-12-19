@@ -19,5 +19,6 @@
         public bool IsLocked { get; set; } = false;
         public double? WindowLeft { get; set; }
         public double? WindowTop { get; set; }
+        public bool IsTimetableDrawerOpen { get; set; } = false;
     }
 }

@@ -43,7 +43,31 @@ namespace HurryUp.Data
 
                 CREATE INDEX IF NOT EXISTS idx_tasks_status_deadline
                     ON tasks(status, deadline_at);
-            ";
+                ";
+            cmd.ExecuteNonQuery();
+
+            cmd.CommandText = @"
+                CREATE TABLE IF NOT EXISTS timetable_blocks (
+                    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+                    group_id    TEXT    NULL,
+                    day_of_week INTEGER NOT NULL CHECK (day_of_week BETWEEN 0 AND 6),
+                    start_min   INTEGER NOT NULL CHECK (start_min >= 0 AND start_min < 1440),
+                    end_min     INTEGER NOT NULL CHECK (end_min > 0 AND end_min <= 1440),
+                    title       TEXT    NOT NULL CHECK (length(title) BETWEEN 1 AND 8),
+                    memo        TEXT    NOT NULL DEFAULT '' CHECK (length(memo) <= 30),
+                    color_key   TEXT    NOT NULL DEFAULT 'auto',
+                    created_at  INTEGER NOT NULL,
+                    updated_at  INTEGER NOT NULL,
+                    CHECK (end_min > start_min)
+                );
+
+                CREATE INDEX IF NOT EXISTS idx_timetable_day_time
+                    ON timetable_blocks (day_of_week, start_min, end_min);
+
+                CREATE INDEX IF NOT EXISTS idx_timetable_group
+                    ON timetable_blocks (group_id)
+                    WHERE group_id IS NOT NULL;
+                ";
             cmd.ExecuteNonQuery();
         }
     }

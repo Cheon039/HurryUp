@@ -13,6 +13,7 @@
         <Setter Property="Foreground" Value="{DynamicResource ThemeBtnFg}"/>
         <Setter Property="Background" Value="{DynamicResource ThemeBtnBg}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource ThemeInk}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Padding" Value="10,4"/>
         <Setter Property="MinWidth" Value="58"/>
         <Setter Property="Cursor" Value="Hand"/>
@@ -60,7 +61,6 @@
     </Style>
 
     <!-- 2. 상단 타이틀 바 미니 아이콘 버튼 (Tag="True"일 때 ON 상태 색 강조) -->
-    <!-- 2. 상단 타이틀 바 미니 아이콘 버튼 (Tag="True"일 때 ON 상태 색 강조) -->
     <Style x:Key="TitleIconButtonStyle" TargetType="Button">
         <Setter Property="Width" Value="24"/>
         <Setter Property="Height" Value="22"/>
@@ -70,6 +70,7 @@
         <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimary}"/>
         <Setter Property="Background" Value="{DynamicResource ThemeTabIdleBg}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource ThemeInk}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
             <Setter.Value>
@@ -126,6 +127,7 @@
         <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimary}"/>
         <Setter Property="Background" Value="{DynamicResource ThemeTabIdleBg}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource ThemeInk}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Padding" Value="7,2"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
@@ -170,6 +172,7 @@
         <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimary}"/>
         <Setter Property="Background" Value="{DynamicResource ThemeTabIdleBg}"/>
         <Setter Property="BorderBrush" Value="{DynamicResource ThemeInk}"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Padding" Value="11,4"/>
         <Setter Property="Cursor" Value="Hand"/>
         <Setter Property="Template">
@@ -246,6 +249,7 @@
     <!-- 7. 타이틀 바 투명도 미니 슬라이더 -->
     <Style x:Key="PixelSliderStyle" TargetType="Slider">
         <Setter Property="Cursor" Value="Hand"/>
+        <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
         <Setter Property="Template">
             <Setter.Value>
                 <ControlTemplate TargetType="Slider">

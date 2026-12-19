@@ -22,7 +22,7 @@ namespace HurryUp.ViewModels
 
         private static readonly Brush[] PostItBgs =
         {
-            FreezeBrush(0xFF, 0xE3, 0xE8), // 1순위 긴급 핑크
+            FreezeBrush(0xFF, 0xE3, 0xE8), // 1순위 핑크
             FreezeBrush(0xFF, 0xF4, 0xC7), // 2순위 버터 옐로우
             FreezeBrush(0xDD, 0xF7, 0xEC)  // 3순위 소프트 민트
         };

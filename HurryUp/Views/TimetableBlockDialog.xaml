@@ -1,0 +1,270 @@
+﻿<Window x:Class="HurryUp.Views.TimetableBlockDialog"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="시간표 일정"
+        Width="352"
+        SizeToContent="Height"
+        WindowStyle="None"
+        AllowsTransparency="True"
+        Background="Transparent"
+        ResizeMode="NoResize"
+        ShowInTaskbar="False"
+        WindowStartupLocation="CenterOwner"
+        PreviewKeyDown="Window_PreviewKeyDown">
+
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis"/>
+
+        <!-- 요일 토글 버튼 스타일 -->
+        <Style x:Key="DayToggleStyle" TargetType="ToggleButton">
+            <Setter Property="Height" Value="28"/>
+            <Setter Property="Margin" Value="2,0"/>
+            <Setter Property="FontFamily" Value="{StaticResource PixelFontSmall}"/>
+            <Setter Property="FontSize" Value="11"/>
+            <Setter Property="FontWeight" Value="Bold"/>
+            <Setter Property="Foreground" Value="{DynamicResource ThemeTextPrimary}"/>
+            <Setter Property="Background" Value="White"/>
+            <Setter Property="BorderBrush" Value="{DynamicResource ThemeInk}"/>
+            <Setter Property="BorderThickness" Value="1.5"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="ToggleButton">
+                        <Border x:Name="Bd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{TemplateBinding BorderBrush}"
+                                BorderThickness="{TemplateBinding BorderThickness}"
+                                CornerRadius="4">
+                            <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="Bd" Property="Background" Value="{DynamicResource ThemeBtnBg}"/>
+                                <Setter Property="Foreground" Value="{DynamicResource ThemeTitleFg}"/>
+                            </Trigger>
+                            <Trigger Property="IsMouseOver" Value="True">
+                                <Setter TargetName="Bd" Property="Opacity" Value="0.88"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+
+        <!-- 블록 색상 6종 스와치 스타일 -->
+        <Style x:Key="ColorSwatchStyle" TargetType="RadioButton">
+            <Setter Property="Width" Value="28"/>
+            <Setter Property="Height" Value="24"/>
+            <Setter Property="Margin" Value="0,0,6,0"/>
+            <Setter Property="GroupName" Value="BlockColorGroup"/>
+            <Setter Property="FocusVisualStyle" Value="{x:Null}"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <Setter.Value>
+                    <ControlTemplate TargetType="RadioButton">
+                        <Border x:Name="SwatchBd"
+                                Background="{TemplateBinding Background}"
+                                BorderBrush="{DynamicResource ThemeInk}"
+                                BorderThickness="1.5"
+                                CornerRadius="4">
+                            <Grid>
+                                <ContentPresenter HorizontalAlignment="Center" VerticalAlignment="Center"/>
+                                <TextBlock x:Name="CheckMark"
+                                           Text="✓"
+                                           FontSize="12"
+                                           FontWeight="Bold"
+                                           Foreground="{DynamicResource ThemeInk}"
+                                           HorizontalAlignment="Center"
+                                           VerticalAlignment="Center"
+                                           Visibility="Collapsed"/>
+                            </Grid>
+                        </Border>
+                        <ControlTemplate.Triggers>
+                            <Trigger Property="IsChecked" Value="True">
+                                <Setter TargetName="SwatchBd" Property="BorderThickness" Value="2.5"/>
+                                <Setter TargetName="CheckMark" Property="Visibility" Value="Visible"/>
+                            </Trigger>
+                        </ControlTemplate.Triggers>
+                    </ControlTemplate>
+                </Setter.Value>
+            </Setter>
+        </Style>
+    </Window.Resources>
+
+    <Border Margin="8"
+            Background="{DynamicResource ThemeFramePatternBrush}"
+            BorderBrush="{DynamicResource ThemeInk}"
+            BorderThickness="2"
+            CornerRadius="8">
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="34"/>
+                <RowDefinition Height="Auto"/>
+            </Grid.RowDefinitions>
+
+            <!-- 타이틀 바 -->
+            <Border Grid.Row="0"
+                    Background="{DynamicResource ThemeTitleBg}"
+                    BorderBrush="{DynamicResource ThemeInk}"
+                    BorderThickness="0,0,0,2"
+                    CornerRadius="6,6,0,0"
+                    MouseLeftButtonDown="TitleBar_MouseLeftButtonDown">
+                <DockPanel Margin="10,0,6,0">
+                    <Button DockPanel.Dock="Right" Content="✕"
+                            Style="{StaticResource TitleIconButtonStyle}"
+                            Click="BtnCancel_Click"/>
+                    <TextBlock x:Name="TxtDialogTitle"
+                               Text="일정 추가"
+                               FontFamily="{StaticResource PixelFontMain}"
+                               FontSize="13" FontWeight="Bold"
+                               Foreground="{DynamicResource ThemeTitleFg}"
+                               VerticalAlignment="Center"/>
+                </DockPanel>
+            </Border>
+
+            <!-- 본문 폼 -->
+            <Border Grid.Row="1" Margin="10" Padding="10"
+                    Background="White"
+                    BorderBrush="{DynamicResource ThemeInk}"
+                    BorderThickness="2"
+                    CornerRadius="6">
+                <StackPanel>
+                    <!-- 1. 최근 사용 칩 (있을 때만 노출) -->
+                    <StackPanel x:Name="RecentChipsSection" Margin="0,0,0,8" Visibility="Collapsed">
+                        <TextBlock Text="최근 입력 (클릭 시 자동 완성)"
+                                   FontFamily="{StaticResource PixelFontSmall}"
+                                   FontSize="10" Foreground="{DynamicResource ThemeTextMuted}"
+                                   Margin="0,0,0,4"/>
+                        <WrapPanel x:Name="RecentChipsPanel"/>
+                    </StackPanel>
+
+                    <!-- 2. 제목 (최대 8자) -->
+                    <DockPanel Margin="0,0,0,3">
+                        <TextBlock x:Name="TxtTitleCount" DockPanel.Dock="Right" Text="0/8"
+                                   FontFamily="{StaticResource PixelFontSmall}" FontSize="10"
+                                   Foreground="{DynamicResource ThemeTextMuted}"/>
+                        <TextBlock Text="일정 제목 (최대 8자)"
+                                   FontFamily="{StaticResource PixelFontSmall}" FontSize="11" FontWeight="Bold"
+                                   Foreground="{DynamicResource ThemeTextPrimary}"/>
+                    </DockPanel>
+                    <TextBox x:Name="TxtTitle" MaxLength="8" Margin="0,0,0,8"
+                             Style="{StaticResource PixelTextBoxStyle}"
+                             TextChanged="TxtTitle_TextChanged"/>
+
+                    <!-- 3. 요일 선택 (신규: 다중 토글 / 수정: 단일 선택) -->
+                    <DockPanel Margin="0,0,0,4">
+                        <TextBlock x:Name="TxtDayHint" DockPanel.Dock="Right" Text="복수 선택 가능"
+                                   FontFamily="{StaticResource PixelFontSmall}" FontSize="10"
+                                   Foreground="{DynamicResource ThemeTextMuted}"/>
+                        <TextBlock Text="요일"
+                                   FontFamily="{StaticResource PixelFontSmall}" FontSize="11" FontWeight="Bold"
+                                   Foreground="{DynamicResource ThemeTextPrimary}"/>
+                    </DockPanel>
+                    <UniformGrid x:Name="DayButtonsGrid" Columns="7" Margin="-2,0,-2,9">
+                        <ToggleButton Content="월" Tag="0" Style="{StaticResource DayToggleStyle}" Click="DayToggle_Click"/>
+                        <ToggleButton Content="화" Tag="1" Style="{StaticResource DayToggleStyle}" Click="DayToggle_Click"/>
+                        <ToggleButton Content="수" Tag="2" Style="{StaticResource DayToggleStyle}" Click="DayToggle_Click"/>
+                        <ToggleButton Content="목" Tag="3" Style="{StaticResource DayToggleStyle}" Click="DayToggle_Click"/>
+                        <ToggleButton Content="금" Tag="4" Style="{StaticResource DayToggleStyle}" Click="DayToggle_Click"/>
+                        <ToggleButton Content="토" Tag="5" Style="{StaticResource DayToggleStyle}" Click="DayToggle_Click"/>
+                        <ToggleButton Content="일" Tag="6" Style="{StaticResource DayToggleStyle}" Click="DayToggle_Click"/>
+                    </UniformGrid>
+
+                    <!-- 4. 시작 / 종료 시각 + 퀵 버튼 -->
+                    <DockPanel Margin="0,0,0,4">
+                        <TextBlock x:Name="TxtDurationPreview" DockPanel.Dock="Right" Text="총 1시간"
+                                   FontFamily="{StaticResource PixelFontSmall}" FontSize="10" FontWeight="Bold"
+                                   Foreground="{DynamicResource ThemeTextMuted}"/>
+                        <TextBlock Text="시간"
+                                   FontFamily="{StaticResource PixelFontSmall}" FontSize="11" FontWeight="Bold"
+                                   Foreground="{DynamicResource ThemeTextPrimary}"/>
+                    </DockPanel>
+
+                    <Grid Margin="0,0,0,6">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="22"/>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="Auto"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <ComboBox x:Name="CmbStartHour" Grid.Column="0" FontFamily="{StaticResource PixelFontSmall}" FontSize="11" SelectionChanged="TimeCombo_SelectionChanged"/>
+                        <TextBlock Grid.Column="1" Text=":" Margin="3,0" VerticalAlignment="Center" FontWeight="Bold"/>
+                        <ComboBox x:Name="CmbStartMin" Grid.Column="2" FontFamily="{StaticResource PixelFontSmall}" FontSize="11" SelectionChanged="TimeCombo_SelectionChanged"/>
+
+                        <TextBlock Grid.Column="3" Text="~" HorizontalAlignment="Center" VerticalAlignment="Center" FontWeight="Bold"/>
+
+                        <ComboBox x:Name="CmbEndHour" Grid.Column="4" FontFamily="{StaticResource PixelFontSmall}" FontSize="11" SelectionChanged="TimeCombo_SelectionChanged"/>
+                        <TextBlock Grid.Column="5" Text=":" Margin="3,0" VerticalAlignment="Center" FontWeight="Bold"/>
+                        <ComboBox x:Name="CmbEndMin" Grid.Column="6" FontFamily="{StaticResource PixelFontSmall}" FontSize="11" SelectionChanged="TimeCombo_SelectionChanged"/>
+                    </Grid>
+
+                    <!-- 퀵 시간 조절 버튼 -->
+                    <UniformGrid Columns="5" Margin="0,0,0,9">
+                        <Button Content="-10분" Margin="0,0,3,0" FontSize="10" Style="{StaticResource MiniActionButtonStyle}" Tag="-10" Click="QuickDelta_Click"/>
+                        <Button Content="+10분" Margin="0,0,3,0" FontSize="10" Style="{StaticResource MiniActionButtonStyle}" Tag="10"  Click="QuickDelta_Click"/>
+                        <Button Content="+20분" Margin="0,0,3,0" FontSize="10" Style="{StaticResource MiniActionButtonStyle}" Tag="20"  Click="QuickDelta_Click"/>
+                        <Button Content="+30분" Margin="0,0,3,0" FontSize="10" Style="{StaticResource MiniActionButtonStyle}" Tag="30"  Click="QuickDelta_Click"/>
+                        <Button Content="+1시간" FontSize="10" Style="{StaticResource MiniActionButtonStyle}" Tag="60"  Click="QuickDelta_Click"/>
+                    </UniformGrid>
+
+                    <!-- 5. 색상 선택 (테마 기본색 + 5색 파스텔) -->
+                    <TextBlock Text="블록 색상"
+                               FontFamily="{StaticResource PixelFontSmall}" FontSize="11" FontWeight="Bold"
+                               Foreground="{DynamicResource ThemeTextPrimary}" Margin="0,0,0,4"/>
+                    <StackPanel x:Name="ColorSwatchPanel" Orientation="Horizontal" Margin="0,0,0,9">
+                        <RadioButton Tag="auto"     Style="{StaticResource ColorSwatchStyle}" Background="{DynamicResource ThemeCardBg}" ToolTip="테마 기본색 (Auto)"/>
+                        <RadioButton Tag="peach"    Style="{StaticResource ColorSwatchStyle}" Background="#F4A59C" ToolTip="피치"/>
+                        <RadioButton Tag="butter"   Style="{StaticResource ColorSwatchStyle}" Background="#F2D272" ToolTip="버터"/>
+                        <RadioButton Tag="mint"     Style="{StaticResource ColorSwatchStyle}" Background="#8FD3B6" ToolTip="민트"/>
+                        <RadioButton Tag="sky"      Style="{StaticResource ColorSwatchStyle}" Background="#91C4EC" ToolTip="스카이"/>
+                        <RadioButton Tag="lavender" Style="{StaticResource ColorSwatchStyle}" Background="#BFA7E6" ToolTip="라벤더"/>
+                    </StackPanel>
+
+                    <!-- 6. 선택 메모 (최대 30자) -->
+                    <TextBlock Text="한 줄 메모 (선택 · 최대 30자)"
+                               FontFamily="{StaticResource PixelFontSmall}" FontSize="11" FontWeight="Bold"
+                               Foreground="{DynamicResource ThemeTextPrimary}" Margin="0,0,0,3"/>
+                    <TextBox x:Name="TxtMemo" MaxLength="30" Margin="0,0,0,8"
+                             Style="{StaticResource PixelTextBoxStyle}"/>
+
+                    <!-- 인라인 에러 메시지 -->
+                    <Border x:Name="ErrorBanner"
+                            Visibility="Collapsed"
+                            Margin="0,0,0,8" Padding="7,5"
+                            Background="#FFE5E8" BorderBrush="#D94B5C" BorderThickness="1.5" CornerRadius="4">
+                        <TextBlock x:Name="TxtError"
+                                   FontFamily="{StaticResource PixelFontSmall}"
+                                   FontSize="10" Foreground="#8C2332" TextWrapping="Wrap"/>
+                    </Border>
+
+                    <!-- 하단 버튼 -->
+                    <DockPanel LastChildFill="False">
+                        <Button x:Name="BtnDelete"
+                                DockPanel.Dock="Left"
+                                Content="삭제"
+                                Visibility="Collapsed"
+                                Padding="10,4"
+                                Background="#FFE5E8"
+                                Foreground="#A62639"
+                                Style="{StaticResource MiniActionButtonStyle}"
+                                Click="BtnDelete_Click"/>
+
+                        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                            <Button Content="취소" MinWidth="56" Margin="0,0,6,0"
+                                    Style="{StaticResource MiniActionButtonStyle}"
+                                    Click="BtnCancel_Click"/>
+                            <Button Content="저장" MinWidth="68"
+                                    Style="{StaticResource PixelButtonStyle}"
+                                    Click="BtnSave_Click"/>
+                        </StackPanel>
+                    </DockPanel>
+                </StackPanel>
+            </Border>
+        </Grid>
+    </Border>
+</Window>

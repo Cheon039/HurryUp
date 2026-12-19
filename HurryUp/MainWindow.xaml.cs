@@ -13,6 +13,7 @@ using HurryUp.Models;
 using HurryUp.Services;
 using HurryUp.ViewModels;
 using HurryUp.Views;
+using HurryUp.Data;
 
 namespace HurryUp
 {
@@ -49,6 +50,7 @@ namespace HurryUp
         public MainWindow()
         {
             InitializeComponent();
+            InitializeTimetableDrawer();
             DataContext = _vm;
 
             _settings = SettingsService.Load();
@@ -61,6 +63,8 @@ namespace HurryUp
             SourceInitialized += OnWindowSourceInitialized;
             Loaded += (_, _) => _lastPostItY = CapturePostItPositions();
 
+            LocationChanged += (_, _) => SyncTimetableWingLayout();
+
             SetupTrayEvents();
         }
 
@@ -71,6 +75,14 @@ namespace HurryUp
             Topmost = _settings.Topmost;
             _isLocked = _settings.IsLocked;
             SyncToggleButtonVisuals();
+
+            if (_timetableDrawerVm != null)
+            {
+                _timetableDrawerVm.IsDrawerOpen = _settings.IsTimetableDrawerOpen;
+                Height = _settings.IsTimetableDrawerOpen
+                    ? CollapsedWindowHeight + TimetableDrawerDeltaHeight
+                    : CollapsedWindowHeight;
+            }
 
             if (_settings.WindowLeft.HasValue && _settings.WindowTop.HasValue)
             {
@@ -90,6 +102,8 @@ namespace HurryUp
             _settings.IsLocked = _isLocked;
             _settings.WindowLeft = Left;
             _settings.WindowTop = Top;
+            if (_timetableDrawerVm != null)
+                _settings.IsTimetableDrawerOpen = _timetableDrawerVm.IsDrawerOpen;
             SettingsService.Save(_settings);
         }
 
@@ -543,7 +557,12 @@ namespace HurryUp
                 SaveCurrentSettings();
 
                 if (Math.Abs(Left - prevLeft) > 0.5 || Math.Abs(Top - prevTop) > 0.5)
-                    UpdatePostItDirection(animate: true);
+                {
+                    if (_timetableWing != null)
+                        _savedLeftBeforeNudge = null; // 사용자가 직접 옮겼으면 닫을 때 원위치 복귀 해제
+                    else
+                        UpdatePostItDirection(animate: true);
+                }
             }
         }
 
@@ -556,6 +575,7 @@ namespace HurryUp
                 ThemeService.ApplyTheme(color);
                 _settings.Theme = color;
                 SaveCurrentSettings();
+                _timetableWing?.RefreshGrid();
                 ThemePopup.IsOpen = false;
             }
         }
@@ -564,7 +584,11 @@ namespace HurryUp
         {
             if (RootCanvas == null) return;
             RootCanvas.Opacity = e.NewValue;
+            _timetableWing?.SetWingOpacity(e.NewValue);
+            if (sender is Slider s)
+                s.ToolTip = $"투명도 {(int)Math.Round(e.NewValue * 100)}%";
             if (IsLoaded) SaveCurrentSettings();
+
         }
 
         private void BtnPin_Click(object sender, RoutedEventArgs e)
@@ -575,13 +599,14 @@ namespace HurryUp
                 _isGhostMode = false;
                 _win32.SetClickThrough(false);
             }
+            if (_timetableWing != null) _timetableWing.Topmost = Topmost;
             SyncToggleButtonVisuals();
             SaveCurrentSettings();
         }
 
         private void BtnLock_Click(object sender, RoutedEventArgs e) => SetLockState(!_isLocked);
         private void BtnGhost_Click(object sender, RoutedEventArgs e) => SetGhostMode(!_isGhostMode);
-        private void BtnHide_Click(object sender, RoutedEventArgs e) => Hide();
+        private void BtnHide_Click(object sender, RoutedEventArgs e) { CloseTimetableWing(); Hide(); }
 
         private void SetLockState(bool locked, bool save = true)
         {
@@ -602,6 +627,7 @@ namespace HurryUp
             bool changed = _isGhostMode != enable;
             _isGhostMode = enable;
             _win32.SetClickThrough(enable);
+            if (enable) CloseTimetableWing();
             SyncToggleButtonVisuals();
 
             if (changed && enable)
@@ -717,6 +743,182 @@ namespace HurryUp
             _vm.Dispose();
             _tray.Dispose();
             base.OnClosed(e);
+        }
+
+        #endregion
+
+        #region 3~4단계: 하단 실시간 시간표 드로어 & 7일 시간표 윙
+
+        private const double CollapsedWindowHeight = 664;
+        private const double TimetableDrawerDeltaHeight = 144; // 138(높이) + 6(상단 여백)
+
+        private TimetableService? _timetableService;
+        private ViewModels.TimetableDrawerViewModel? _timetableDrawerVm;
+        private System.Windows.Threading.DispatcherTimer? _timetableTimer;
+
+        private TimetableWingWindow? _timetableWing;
+        private bool _isTimetableWingOnLeft;
+        private double? _savedLeftBeforeNudge;
+
+        private void InitializeTimetableDrawer()
+        {
+            var repo = new TimetableRepository();
+            _timetableService = new TimetableService(repo);
+            _timetableDrawerVm = new ViewModels.TimetableDrawerViewModel(_timetableService);
+
+            _timetableDrawerVm.WaveRefillRequested += ratio =>
+            {
+                Dispatcher.BeginInvoke(() => TimetableWaveBar.PlayWaveRefill(ratio));
+            };
+
+            TimetableSection.DataContext = _timetableDrawerVm;
+            _timetableDrawerVm.ReloadFromDb();
+
+            _timetableTimer = new System.Windows.Threading.DispatcherTimer
+            {
+                Interval = TimeSpan.FromSeconds(1)
+            };
+            _timetableTimer.Tick += (_, _) => _timetableDrawerVm.Refresh(DateTime.Now);
+            _timetableTimer.Start();
+
+            Microsoft.Win32.SystemEvents.PowerModeChanged += OnSystemPowerModeChanged;
+            Microsoft.Win32.SystemEvents.TimeChanged += OnSystemTimeChanged;
+            Closed += OnMainWindowClosedForTimetable;
+        }
+
+        private void OnSystemPowerModeChanged(object? sender, Microsoft.Win32.PowerModeChangedEventArgs e)
+        {
+            if (e.Mode == Microsoft.Win32.PowerModes.Resume)
+            {
+                Dispatcher.BeginInvoke(() => _timetableDrawerVm?.Refresh(DateTime.Now));
+            }
+        }
+
+        private void OnSystemTimeChanged(object? sender, EventArgs e)
+        {
+            Dispatcher.BeginInvoke(() => _timetableDrawerVm?.Refresh(DateTime.Now));
+        }
+
+        private void OnMainWindowClosedForTimetable(object? sender, EventArgs e)
+        {
+            CloseTimetableWing();
+            _timetableTimer?.Stop();
+            Microsoft.Win32.SystemEvents.PowerModeChanged -= OnSystemPowerModeChanged;
+            Microsoft.Win32.SystemEvents.TimeChanged -= OnSystemTimeChanged;
+        }
+
+        private void BtnToggleTimetableDrawer_Click(object sender, RoutedEventArgs e)
+        {
+            if (_timetableDrawerVm == null) return;
+
+            bool open = !_timetableDrawerVm.IsDrawerOpen;
+            _timetableDrawerVm.IsDrawerOpen = open;
+            Height = open ? CollapsedWindowHeight + TimetableDrawerDeltaHeight : CollapsedWindowHeight;
+            SyncTimetableWingLayout();
+            SaveCurrentSettings();
+        }
+
+        private void BtnOpenTimetableWing_Click(object sender, RoutedEventArgs e)
+        {
+            if (_timetableService == null) return;
+
+            // 이미 열려 있으면 토글로 닫기
+            if (_timetableWing != null)
+            {
+                CloseTimetableWing();
+                return;
+            }
+
+            // 1) 모니터 여유 공간 계산 + Auto-Nudge
+            Rect workArea = _win32.GetCurrentMonitorWorkAreaInDips(this);
+            double wingW = TimetableWingWindow.WingPanelWidth;
+            double bodyLeft = Left + WingWidth;
+            double bodyRight = bodyLeft + BodyWidth;
+            double rightSpace = workArea.Right - bodyRight;
+            double leftSpace = bodyLeft - workArea.Left;
+
+            _savedLeftBeforeNudge = null;
+
+            if (rightSpace >= wingW - 2)
+            {
+                _isTimetableWingOnLeft = false;
+            }
+            else if (leftSpace >= wingW - 2)
+            {
+                _isTimetableWingOnLeft = true;
+            }
+            else
+            {
+                // 양쪽 다 좁으면 더 넓은 쪽으로 펼치되, 본체를 화면 안쪽으로 살짝 밀어(Auto-Nudge) 짤림 방지
+                _savedLeftBeforeNudge = Left;
+                _isTimetableWingOnLeft = leftSpace > rightSpace;
+
+                if (!_isTimetableWingOnLeft)
+                {
+                    double overflow = (bodyRight + wingW - 2) - workArea.Right;
+                    double minAllowedLeft = workArea.Left - WingWidth;
+                    Left = Math.Max(minAllowedLeft, Left - overflow);
+                }
+                else
+                {
+                    double overflow = workArea.Left - (bodyLeft - wingW + 2);
+                    double maxAllowedLeft = workArea.Right - WingWidth - BodyWidth;
+                    Left = Math.Min(maxAllowedLeft, Left + overflow);
+                }
+            }
+
+            // 2) 포스트잇 스왑 (충돌 방지를 위해 윙이 열린 동안 포스트잇 숨김)
+            PostItWing.Visibility = Visibility.Collapsed;
+
+            // 3) 7일 시간표 윙 생성 및 부착
+            _timetableWing = new TimetableWingWindow(_timetableService)
+            {
+                Owner = this,
+                Topmost = Topmost
+            };
+            _timetableWing.SetWingOpacity(RootCanvas.Opacity);
+            _timetableWing.TimetableChanged += () => _timetableDrawerVm?.ReloadFromDb();
+            _timetableWing.Closed += OnTimetableWingClosed;
+
+            SyncTimetableWingLayout();
+            _timetableWing.Show();
+        }
+
+        private void SyncTimetableWingLayout()
+        {
+            if (_timetableWing == null) return;
+
+            double bodyLeft = Left + WingWidth;
+            double bodyRight = bodyLeft + BodyWidth;
+
+            _timetableWing.Left = _isTimetableWingOnLeft
+                ? bodyLeft - TimetableWingWindow.WingPanelWidth + 2
+                : bodyRight - 2;
+            _timetableWing.Top = Top + 10;
+            _timetableWing.Height = Math.Max(400, Height - 20);
+        }
+
+        private void CloseTimetableWing()
+        {
+            if (_timetableWing == null) return;
+            var wing = _timetableWing;
+            _timetableWing = null;
+            wing.Close();
+        }
+
+        private void OnTimetableWingClosed(object? sender, EventArgs e)
+        {
+            _timetableWing = null;
+
+            // Auto-Nudge로 밀렸던 위치가 있고 사용자가 직접 안 옮겼다면 원래 자리로 복귀
+            if (_savedLeftBeforeNudge.HasValue)
+            {
+                Left = _savedLeftBeforeNudge.Value;
+                _savedLeftBeforeNudge = null;
+            }
+
+            PostItWing.Visibility = Visibility.Visible;
+            UpdatePostItDirection(animate: false);
         }
 
         #endregion
